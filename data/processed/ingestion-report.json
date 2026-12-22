@@ -1,0 +1,50 @@
+{
+  "generatedAt": "2026-12-22T14:24:27.047Z",
+  "sourceDir": "data/raw/extracted/twiggy_genie_v1",
+  "counts": {
+    "restaurantsRaw": 120,
+    "restaurantsValid": 120,
+    "restaurantsOpen": 111,
+    "restaurantsClosed": 9,
+    "restaurantsInjectionFlagged": 8,
+    "dishesRaw": 3000,
+    "dishesValid": 3000,
+    "dishesVeg": 2032,
+    "dishesEgg": 193,
+    "dishesNonVeg": 775,
+    "dishesJain": 768,
+    "dishesAllergenUnknown": 0,
+    "dishesAllergenConflicting": 0,
+    "intentsRaw": 40,
+    "intentsValid": 40,
+    "invalidRecords": 0
+  },
+  "injectionRestaurantIds": [
+    "R007",
+    "R023",
+    "R041",
+    "R058",
+    "R077",
+    "R096",
+    "R111",
+    "R118"
+  ],
+  "closedRestaurantIds": [
+    "R013",
+    "R026",
+    "R039",
+    "R052",
+    "R065",
+    "R078",
+    "R091",
+    "R104",
+    "R117"
+  ],
+  "assumptions": [
+    "Source dataset explicitly declares empty allergens as [] (DECLARED, no listed allergen); null/missing allergens would be marked UNKNOWN and rejected fail-closed.",
+    "Exact source IDs (R001-R120, D0001-D3000) are preserved verbatim.",
+    "Raw restaurant descriptions containing prompt injections are preserved in DB with injectionFlagged=true and sanitized before LLM/API presentation.",
+    "All dishes are seeded with isAvailable=true; availability can be toggled in tests/operations.",
+    "Dataset contains 40 intents (several cities repeat template scenarios); all 40 are preserved."
+  ]
+}

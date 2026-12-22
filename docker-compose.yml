@@ -1,0 +1,89 @@
+# Twiggy Genie — Full Stack Local/Production Compose
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: twiggy-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: twiggy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-twiggy_dev_password}
+      POSTGRES_DB: twiggy_genie
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U twiggy -d twiggy_genie']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: twiggy-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://twiggy:${POSTGRES_PASSWORD:-twiggy_dev_password}@postgres:5432/twiggy_genie?schema=public
+      API_PORT: 4000
+      CORS_ORIGINS: http://localhost:3000
+      TOKEN_PEPPER: ${TOKEN_PEPPER:-change-me-in-production-32-chars-min}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-32-chars-min}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+    ports:
+      - '4000:4000'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:4000/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    container_name: twiggy-mcp
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://twiggy:${POSTGRES_PASSWORD:-twiggy_dev_password}@postgres:5432/twiggy_genie?schema=public
+      MCP_PORT: 4001
+      TOKEN_PEPPER: ${TOKEN_PEPPER:-change-me-in-production-32-chars-min}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-32-chars-min}
+    ports:
+      - '4001:4001'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:4001/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+        NEXT_PUBLIC_MCP_URL: ${NEXT_PUBLIC_MCP_URL:-http://localhost:4001/mcp}
+    container_name: twiggy-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    ports:
+      - '3000:3000'
+
+volumes:
+  pgdata:
